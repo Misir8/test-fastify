@@ -1,0 +1,12 @@
+/**
+ * Client-related error messages
+ */
+
+export const CLIENT_ERRORS = {
+  CLIENT_NOT_FOUND: 'CLIENT_NOT_FOUND',
+  CLIENT_COMPANY_NOT_FOUND: 'CLIENT_COMPANY_NOT_FOUND',
+  CLIENT_ALREADY_EXISTS: 'CLIENT_ALREADY_EXISTS',
+  CLIENT_HAS_ACTIVE_JOBS: 'CLIENT_HAS_ACTIVE_JOBS',
+} as const;
+
+export type ClientErrorKey = keyof typeof CLIENT_ERRORS;

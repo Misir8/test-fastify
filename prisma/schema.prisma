@@ -1,0 +1,113 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Multi-tenancy: Company/Organization
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users     User[]
+  jobs      Job[]
+  clients   Client[]
+
+  @@map("companies")
+}
+
+// User roles: Owner, Admin, Dispatcher, FieldWorker
+enum UserRole {
+  OWNER
+  ADMIN
+  DISPATCHER
+  FIELD_WORKER
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      UserRole
+  phone     String?
+  companyId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company      Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  assignedJobs Job[]   @relation("AssignedWorker")
+
+  @@index([companyId])
+  @@map("users")
+}
+
+// Client/Customer
+model Client {
+  id        String   @id @default(cuid())
+  name      String
+  email     String?
+  phone     String
+  address   String?
+  companyId String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  jobs    Job[]
+
+  @@index([companyId])
+  @@map("clients")
+}
+
+// Job/Task status
+enum JobStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+// Job/Task - core FSM entity
+model Job {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  status      JobStatus @default(SCHEDULED)
+  scheduledAt DateTime
+  completedAt DateTime?
+  address     String
+  latitude    Float?
+  longitude   Float?
+  
+  // Pricing
+  estimatedPrice Float?
+  finalPrice     Float?
+  
+  companyId      String
+  clientId       String
+  assignedToId   String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company    Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  client     Client  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  assignedTo User?   @relation("AssignedWorker", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([companyId])
+  @@index([clientId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([scheduledAt])
+  @@map("jobs")
+}
